@@ -54,7 +54,7 @@ fn node(lie: impl Fn(&str) -> Option<String> + Send + 'static) -> String {
 }
 
 fn wallet(url: String) -> Wallet {
-    let net = Network { id: "mainnet", name: "Test", chain_id: 1, symbol: "ETH", rpc: vec![url], explorer: "https://etherscan.io" };
+    let net = Network { id: "mainnet", name: "Test", chain_id: 1, symbol: "ETH", rpc: vec![url], explorer: "https://etherscan.io", price_feed: Some("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419") };
     Wallet::new(path(), vec![net])
 }
 
@@ -98,6 +98,7 @@ fn garbage_from_a_node_is_an_error_not_a_crash() {
         assert!(w.balance("mainnet").is_err(), "{}", &body[..body.len().min(30)]);
         assert!(w.prepare_send(&req()).is_err());
         assert!(w.latest_block("mainnet").is_err());
+        assert!(w.eth_price("mainnet").is_err());
     }
     for ratio in ["7", "-1", "1e999", "\"x\"", "null"] {
         let body = format!("{{\"result\":{{\"oldestBlock\":\"0x1\",\"gasUsedRatio\":[{ratio}]}}}}");
@@ -108,6 +109,20 @@ fn garbage_from_a_node_is_an_error_not_a_crash() {
     assert!(ready(node(answer("eth_getTransactionCount", json!(huge)))).prepare_send(&req()).is_err());
     // A balance of 2^256-1 must not overflow anything.
     let _ = ready(node(answer("eth_getBalance", json!(huge)))).prepare_send(&SendRequest { max: true, ..req() });
+}
+
+#[test]
+fn false_or_stale_prices_are_not_shown() {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    let ask = |price: String, set: u64| {
+        let word = "0".repeat(64);
+        ready(node(answer("eth_call", json!(format!("0x{word}{price}{word}{set:064x}{word}"))))).eth_price("mainnet")
+    };
+    let dollars = |d: u64| format!("{:064x}", d * 100_000_000);
+    assert!(ask(dollars(3000), now - 60).is_ok());
+    for (price, set) in [(dollars(0), now), (dollars(50_000_000), now), ("f".repeat(64), now), ("é".repeat(32), now), (dollars(3000), now - 4 * 3600), (dollars(3000), now + 86400), (dollars(3000), 0)] {
+        assert!(ask(price.clone(), set).is_err(), "{price} {set}");
+    }
 }
 
 #[test]

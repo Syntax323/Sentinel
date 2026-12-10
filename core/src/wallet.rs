@@ -12,13 +12,14 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
 /// Paying someone should never cost this much. A node asking for more is broken or lying.
 const MAX_FEE_WEI: u64 = 50_000_000_000_000_000; // 0.05 ETH
 const MAX_GAS: u64 = 300_000;
+const MAX_PRICE_AGE: u64 = 3 * 60 * 60;
 const QUOTE_LIFETIME: Duration = Duration::from_secs(120);
 const NOT_ENOUGH: &str = "Not enough ETH to cover the amount plus the network fee.";
 const EXISTS: &str = "A wallet already exists in this app.";
@@ -52,6 +53,14 @@ pub struct State {
 pub struct NewWords {
     pub words: Vec<&'static str>,
     pub check: Vec<usize>,
+}
+
+/// What one ETH is worth, and how long ago that price was set.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Price {
+    pub usd: f64,
+    pub minutes_old: u64,
 }
 
 /// Public facts about the newest block, for the moving squares on the menu.
@@ -329,6 +338,20 @@ impl Wallet {
     pub fn balance(&self, network: &str) -> Result<String> {
         let who = self.address()?;
         self.read(self.net(network)?, |c, url| c.balance(url, who)).map(format_eth)
+    }
+
+    /// None on test networks, where ETH is worth nothing. For display only: nothing is ever sent based on it.
+    pub fn eth_price(&self, network: &str) -> Result<Option<Price>> {
+        self.address()?; // stay silent while locked
+        let net = self.net(network)?;
+        let Some(feed) = net.price_feed else { return Ok(None) };
+        let (usd, set) = self.read(net, |c, url| c.eth_price(url, feed))?;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        // The contract is updated at least hourly, so an older price means something is wrong.
+        if set > now + 600 || now.saturating_sub(set) > MAX_PRICE_AGE {
+            return Err("The latest ETH price is out of date.".into());
+        }
+        Ok(Some(Price { usd, minutes_old: now.saturating_sub(set) / 60 }))
     }
 
     pub fn latest_block(&self, network: &str) -> Result<Block> {

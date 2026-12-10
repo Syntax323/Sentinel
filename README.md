@@ -39,6 +39,8 @@ The old app will then act as if it has no wallet.
 - While unlocked, only the one account key is kept in memory, not the phrase. It is wiped on lock.
 - The page cannot load anything from the internet or call anything except the commands in `src-tauri/src/main.rs`.
 - Every send is confirmed in a native Windows dialog.
+- The dollar value comes from Chainlink's public ETH/USD contract, read through the same Ethereum node as your balance,
+  so no extra service is contacted. It is only for display and can lag the market a little.
 - The moving squares on the menu ask the Ethereum node about the newest block every 12 seconds while the menu is open.
   The request does not include your address. Set `liveBlocks: false` in `ui/brand.js` to turn it off.
 - It locks after 5 minutes without activity in the app, and after the PC sleeps.

@@ -60,6 +60,12 @@ impl Rig {
                         assert_eq!(req["params"], json!(["0x10"]));
                         json!({ "result": "0xa4" })
                     }
+                    "eth_call" => {
+                        assert_eq!(req["params"][0]["to"], "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419");
+                        assert_eq!(req["params"][0]["data"], hex::encode_prefixed(&keccak256("latestRoundData()")[..4]));
+                        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+                        json!({ "result": format!("0x{:064x}{:064x}{:064x}{:064x}{:064x}", 9, 341_177_000_000u64, 0, now - 725, 9) })
+                    }
                     "eth_getCode" => json!({ "result": n.code }),
                     "eth_estimateGas" => json!({ "result": "0x7530" }),
                     "eth_maxPriorityFeePerGas" => json!({ "result": "0x3b9aca00" }),
@@ -81,7 +87,7 @@ impl Rig {
                 let _ = write!(stream, "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{reply}", reply.len());
             }
         });
-        let nets = vec![Network { id: "mainnet", name: "Test", chain_id: 1, symbol: "ETH", rpc: vec![url], explorer: "https://etherscan.io" }];
+        let nets = vec![Network { id: "mainnet", name: "Test", chain_id: 1, symbol: "ETH", rpc: vec![url], explorer: "https://etherscan.io", price_feed: Some("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419") }];
         Rig { w: Wallet::new(file.clone(), nets.clone()), node, file, nets }
     }
 
@@ -206,6 +212,18 @@ fn signs_exactly_what_was_reviewed_once() {
     fails(r.w.confirm_send(q.id), "Review");
     fails(r.w.prepare_send(&req(ADDR[1], "0.25")), "still pending");
     assert_eq!(r.node.lock().unwrap().sent.len(), 1);
+}
+
+#[test]
+fn reads_the_eth_price_where_eth_has_one() {
+    let mut r = Rig::ready();
+    assert_eq!(r.w.eth_price("mainnet").unwrap(), Some(wallet_core::Price { usd: 3411.77, minutes_old: 12 }));
+    r.w.lock();
+    fails(r.w.eth_price("mainnet"), "locked");
+    r.nets[0].price_feed = None;
+    let w = r.reopen();
+    w.unlock(PW).unwrap();
+    assert_eq!(w.eth_price("mainnet").unwrap(), None);
 }
 
 #[test]

@@ -16,6 +16,7 @@
     unlock: (password) => call('unlock', { password }),
     lock: () => call('lock'),
     balance: (network) => call('balance', { network }),
+    ethPrice: (network) => call('eth_price', { network }), // { usd, minutesOld }, or null on test networks
     latestBlock: (network) => call('latest_block', { network }), // { number, transactions, fullness }
     txStatus: (network, hash) => call('tx_status', { network, hash }),
     copyAddress: () => call('copy_address'),

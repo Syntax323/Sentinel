@@ -8,6 +8,8 @@ pub struct Network {
     pub symbol: &'static str,
     pub rpc: Vec<String>,
     pub explorer: &'static str,
+    /// Chainlink's public ETH/USD contract, or None where ETH has no real value.
+    pub price_feed: Option<&'static str>,
 }
 
 pub fn default_networks() -> Vec<Network> {
@@ -20,6 +22,7 @@ pub fn default_networks() -> Vec<Network> {
             symbol: "ETH",
             rpc: urls(&["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"]),
             explorer: "https://etherscan.io",
+            price_feed: Some("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"),
         },
         Network {
             id: "sepolia",
@@ -28,6 +31,7 @@ pub fn default_networks() -> Vec<Network> {
             symbol: "SepoliaETH",
             rpc: urls(&["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org"]),
             explorer: "https://sepolia.etherscan.io",
+            price_feed: None,
         },
     ]
 }

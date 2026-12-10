@@ -341,7 +341,9 @@ $('network').addEventListener('change', (e) => {
 async function refresh() {
   const mine = ++balanceRequest;
   const unit = symbol();
-  $('balance').className = $('balance').textContent = $('unit').textContent = '';
+  $('balance').className = $('balance').textContent = $('unit').textContent = $('usd').textContent = $('rate').textContent = '';
+  // Asked for at the same time, but a missing price never holds up the balance.
+  const price = api.ethPrice(network()).catch(() => undefined);
   try {
     const full = await api.balance(network());
     if (mine !== balanceRequest) return;
@@ -351,11 +353,27 @@ async function refresh() {
     $('balance').className = short.length > 6 ? 'long' : '';
     $('unit').textContent = unit;
     $('balance').title = full;
+    price.then((p) => { if (mine === balanceRequest) showDollars(Number(full), p); });
   } catch (e) {
     if (mine !== balanceRequest) return;
     $('balance').className = 'error';
     $('balance').textContent = 'Balance unavailable';
     throw e;
+  }
+}
+
+const dollars = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+function showDollars(eth, price) {
+  if (price === null) {
+    $('rate').textContent = 'This is test ETH, so it has no dollar value.';
+  } else if (!price) {
+    $('rate').textContent = 'The dollar value is not available right now.';
+  } else {
+    const value = eth * price.usd;
+    const { minutesOld: m } = price;
+    $('usd').textContent = value > 0 && value < 0.01 ? 'Less than $0.01' : `${dollars(value)} USD`;
+    $('rate').textContent = `1 ETH is about ${dollars(price.usd)}. Price set ${m < 1 ? 'less than a minute' : m === 1 ? '1 minute' : `${m} minutes`} ago.`;
   }
 }
 
@@ -449,7 +467,7 @@ function wipe() {
   info.address = null;
   Object.assign(pulse, { block: null, net: null, asked: -1e9, failed: false });
   $('pulsetext').textContent = '';
-  $('balance').textContent = $('balance').title = $('unit').textContent = $('address').textContent = '';
+  $('balance').textContent = $('balance').title = $('unit').textContent = $('usd').textContent = $('rate').textContent = $('address').textContent = '';
   trip++;
   stopLoader();
   $('sendform').reset();

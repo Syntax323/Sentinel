@@ -139,6 +139,8 @@ nav:hover button:focus-visible:not(:hover, .chosen) { background: var(--steel); 
 #balance.long { font-size: clamp(48px, 9.5vw, 120px); }
 #balance.error { font-size: 40px; color: var(--bone); }
 #unit { font-size: 28px; font-weight: 700; margin-top: 12px; }
+#usd { min-height: 1.2em; margin-top: 28px; font-size: 44px; font-weight: 700; line-height: 1.2; }
+#rate { min-height: 1.5em; margin-top: 4px; }
 /* The address in groups of four, so it can be checked by eye. Copying goes through the button. */
 #address { user-select: none; display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: 4px; font-size: 21px; font-weight: 600; }
 #address span { background: var(--steel); padding: 8px 12px; }

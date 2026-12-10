@@ -21,6 +21,9 @@ impl RpcError {
     }
 }
 
+/// The start of the hash of "latestRoundData()", which is how a contract call names its function.
+pub const LATEST_ROUND_DATA: &str = "0xfeaf968c";
+
 type Rpc<T> = Result<T, RpcError>;
 
 #[derive(Clone)]
@@ -93,6 +96,21 @@ impl Client {
         let full = full.ok_or_else(|| RpcError::Unclear("The node gave an unreadable block.".into()))?;
         let txs = self.number(url, "eth_getBlockTransactionCountByNumber", json!([format!("{number:#x}")]))?;
         Ok((number, small(txs)?, full))
+    }
+
+    /// (dollars per ETH, when it was set in Unix seconds) from a Chainlink price contract.
+    /// The contract is read through the same node as everything else, so no other company is contacted.
+    pub fn eth_price(&self, url: &str, feed: &str) -> Rpc<(f64, u64)> {
+        let bad = || RpcError::Unclear("The node gave an unreadable price.".into());
+        let reply = self.call(url, "eth_call", json!([{ "to": feed, "data": LATEST_ROUND_DATA }, "latest"]))?;
+        // Five 32-byte numbers: round, price with 8 decimals, started, updated, answered in.
+        let hex = reply.as_str().and_then(|s| s.strip_prefix("0x")).filter(|h| h.len() == 320 && h.is_ascii()).ok_or_else(bad)?;
+        let word = |i: usize| U256::from_str_radix(&hex[i * 64..(i + 1) * 64], 16).map_err(|_| bad());
+        let price = small::<u64>(word(1)?)? as f64 / 1e8;
+        if !(1.0..10_000_000.0).contains(&price) {
+            return Err(bad());
+        }
+        Ok((price, small(word(3)?)?))
     }
 
     /// (max fee, priority fee) per gas. Allows the base fee to double before the send gets stuck.

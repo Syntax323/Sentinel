@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
-use wallet_core::{Account, Block, NewWords, Result, SendRequest, SendResult, Wallet};
+use wallet_core::{Account, Block, NewWords, Price, Result, SendRequest, SendResult, Wallet};
 use zeroize::Zeroizing;
 
 const AUTO_LOCK: Duration = Duration::from_secs(5 * 60);
@@ -120,6 +120,11 @@ fn balance(w: State<Wallet>, network: String) -> Result<String> {
 }
 
 #[tauri::command(async)]
+fn eth_price(w: State<Wallet>, network: String) -> Result<Option<Price>> {
+    w.eth_price(&network)
+}
+
+#[tauri::command(async)]
 fn latest_block(w: State<Wallet>, network: String) -> Result<Block> {
     w.latest_block(&network)
 }
@@ -224,7 +229,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             state, touch, begin_import, draft_accounts, cancel_setup, begin_create, created_words, confirm_backup,
-            finish_setup, unlock, lock, balance, latest_block, tx_status, copy_address, open_explorer, send, forget
+            finish_setup, unlock, lock, balance, eth_price, latest_block, tx_status, copy_address, open_explorer, send, forget
         ])
         .run(tauri::generate_context!())
         .expect("could not start Sentinel");
