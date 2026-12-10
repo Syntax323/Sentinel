@@ -28,3 +28,23 @@ jobs:
           name: Sentinel-windows
           path: target/release/sentinel.exe
           if-no-files-found: error
+
+  # Publishes the exe and its sha256 as a GitHub release so the SuperTrade installer can download and verify it.
+  # Uses only the gh CLI that is already on the runner (no extra third-party action), and only this job can write.
+  release:
+    needs: windows
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ github.run_id }} -R ${{ github.repository }} -n Sentinel-windows
+          $h = (Get-FileHash sentinel.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  sentinel.exe" | Out-File -Encoding ascii sentinel.exe.sha256
+          gh release create "v0.5.${{ github.run_number }}" sentinel.exe sentinel.exe.sha256 -R ${{ github.repository }} --target ${{ github.sha }} --title "Sentinel build ${{ github.run_number }}" --notes "Automated build of ${{ github.sha }}" --latest
