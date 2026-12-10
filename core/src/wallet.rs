@@ -40,6 +40,7 @@ pub struct NetworkInfo {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
+    pub version: &'static str,
     pub has_wallet: bool,
     pub unlocked: bool,
     pub address: Option<String>,
@@ -175,6 +176,7 @@ impl Wallet {
     pub fn state(&self) -> State {
         let address = self.inner().signer.as_ref().map(|s| s.address.to_string());
         State {
+            version: env!("CARGO_PKG_VERSION"),
             has_wallet: self.exists(),
             unlocked: address.is_some(),
             address,

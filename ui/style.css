@@ -154,6 +154,5 @@ nav:hover button:focus-visible:not(:hover, .chosen) { background: var(--steel); 
 #message:empty { display: none; }
 
 @media (max-width: 960px) { .page.split { gap: 36px; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+/* Set by app.js when animations are off in brand.js. */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

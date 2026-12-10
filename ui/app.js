@@ -3,14 +3,15 @@
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
 const api = window.wallet;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let info;
 let balanceRequest = 0;
 let leaving;
 let trip = 0; // goes up on every move between screens, so a slow one can tell it is out of date
 
 // ---- name and motto ----
-const { name, motto, intro, liveBlocks } = window.BRAND;
+const { name, motto, animations, intro, liveBlocks } = window.BRAND;
+const calm = animations === 'windows' ? matchMedia('(prefers-reduced-motion: reduce)').matches : !animations;
+document.documentElement.classList.toggle('calm', calm);
 document.title = name;
 all('[data-brand]').forEach((el) => { el.textContent = name; });
 document.querySelector('.motto').textContent = motto.join(' → ');
@@ -520,6 +521,7 @@ function boot() {
 }
 Promise.all([api.state(), boot(), document.fonts.ready]).then(([s]) => {
   info = s;
+  $('version').textContent = `Version ${s.version}`;
   for (const n of s.networks) all('.netselect').forEach((sel) => sel.add(new Option(n.name, n.id)));
   setNetwork(s.networks[0].id);
   $('boot').hidden = true;
