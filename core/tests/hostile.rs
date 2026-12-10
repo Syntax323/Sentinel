@@ -97,6 +97,12 @@ fn garbage_from_a_node_is_an_error_not_a_crash() {
         let w = ready(node(move |_| Some(b.clone())));
         assert!(w.balance("mainnet").is_err(), "{}", &body[..body.len().min(30)]);
         assert!(w.prepare_send(&req()).is_err());
+        assert!(w.latest_block("mainnet").is_err());
+    }
+    for ratio in ["7", "-1", "1e999", "\"x\"", "null"] {
+        let body = format!("{{\"result\":{{\"oldestBlock\":\"0x1\",\"gasUsedRatio\":[{ratio}]}}}}");
+        let w = ready(node(move |m| (m == "eth_feeHistory").then(|| body.clone())));
+        assert!(w.latest_block("mainnet").is_err(), "{ratio}");
     }
     let huge = format!("0x{}", "f".repeat(64));
     assert!(ready(node(answer("eth_getTransactionCount", json!(huge)))).prepare_send(&req()).is_err());

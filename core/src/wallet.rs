@@ -53,6 +53,14 @@ pub struct NewWords {
     pub check: Vec<usize>,
 }
 
+/// Public facts about the newest block, for the moving squares on the menu.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Block {
+    pub number: u64,
+    pub transactions: u64,
+    pub fullness: f64,
+}
+
 #[derive(Deserialize, Clone)]
 pub struct SendRequest {
     pub network: String,
@@ -319,6 +327,12 @@ impl Wallet {
     pub fn balance(&self, network: &str) -> Result<String> {
         let who = self.address()?;
         self.read(self.net(network)?, |c, url| c.balance(url, who)).map(format_eth)
+    }
+
+    pub fn latest_block(&self, network: &str) -> Result<Block> {
+        self.address()?; // stay silent while locked
+        let (number, transactions, fullness) = self.read(self.net(network)?, |c, url| c.latest_block(url))?;
+        Ok(Block { number, transactions, fullness })
     }
 
     pub fn tx_status(&self, network: &str, hash: &str) -> Result<&'static str> {

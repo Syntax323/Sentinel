@@ -38,9 +38,9 @@ button:disabled { opacity: .55; cursor: progress; }
 
 /* ---- locked: empty field on the left, solid slab on the right ---- */
 #gate { position: fixed; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr minmax(440px, 48%); background: var(--void); }
-#void { position: relative; overflow: hidden; animation: fade .4s .2s both; }
-#field { position: absolute; left: 76px; right: 28px; top: 40px; width: calc(100% - 104px); height: 58%; }
-#wordmark { position: absolute; left: 68px; bottom: -.17em; font-size: 168px; font-weight: 900; line-height: 1; white-space: nowrap; letter-spacing: -.02em; }
+#void { position: relative; overflow: hidden; container-type: inline-size; animation: fade .4s .2s both; }
+#void .plus { left: calc(50% - 28px); top: calc(50% - 28px); width: 56px; height: 56px; }
+#wordmark { position: absolute; left: 68px; bottom: 24px; font-size: calc((100cqw - 96px) / 4.6); font-weight: 900; line-height: 1; white-space: nowrap; letter-spacing: -.02em; }
 #ticker { position: absolute; left: 22px; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; font-size: 17px; animation: climb 40s linear infinite; }
 #ticker p { white-space: pre; }
 @keyframes climb { from { translate: 0 0; } to { translate: 0 -50%; } }
@@ -74,6 +74,14 @@ button:disabled { opacity: .55; cursor: progress; }
 #accounts label { display: flex; gap: 8px; align-items: center; padding: 5px 8px; margin-bottom: 3px; background: var(--ember); overflow-wrap: anywhere; text-transform: none; }
 #accounts input { accent-color: #000; margin: 0; }
 
+/* ---- between the two: the name fills in, shrinks to the top, then slides left into the header ---- */
+#namecard { position: fixed; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; font-size: min(13vw, 150px); line-height: 1; white-space: nowrap; pointer-events: none; }
+#namecard, header .name { font-weight: 800; font-kerning: none; text-transform: uppercase; }
+#namecard span { visibility: hidden; }
+#namecard span.on { visibility: visible; }
+#namecard.docking { transform-origin: 0 0; transition: transform .36s cubic-bezier(.7, 0, .15, 1); }
+#home.arriving header { visibility: hidden; }
+
 /* ---- unlocked: a full-screen menu, and each choice opens its own page ---- */
 #home { position: fixed; inset: 0; overflow: hidden; }
 header { position: absolute; z-index: 1; left: 56px; right: 56px; top: 40px; display: flex; align-items: center; gap: 20px; }
@@ -91,12 +99,18 @@ nav button::after { content: ""; border: 6px solid #0000; border-left: 10px soli
 nav button:hover, nav button:focus-visible, nav button.chosen { background: var(--signal); color: #000; outline: 0; }
 nav:hover button:focus-visible:not(:hover, .chosen) { background: var(--steel); color: inherit; }
 #lock::after { border: 0; width: 10px; height: 10px; background: currentColor; }
-#menu .blocks { position: absolute; left: 512px; right: 56px; top: 116px; width: calc(100% - 568px); height: calc(100% - 200px); }
+#pulse { position: absolute; left: 512px; top: 116px; width: calc(100% - 568px); height: calc(100% - 232px); }
+#pulsetext { position: absolute; left: 512px; right: 140px; bottom: 32px; min-height: 3em; display: flex; align-items: end; font-size: 14px; color: var(--ash); font-variant-numeric: tabular-nums; }
+/* Turns from + to x and on to + again, resting at each. */
+#menu .plus { right: 62px; bottom: 34px; width: 48px; height: 48px; }
+.plus { position: absolute; animation: turn 5s cubic-bezier(.7, 0, .2, 1) infinite;
+  background: linear-gradient(var(--bone) 0 0) center / 100% 1.5px no-repeat, linear-gradient(var(--bone) 0 0) center / 1.5px 100% no-repeat; }
+@keyframes turn { 0%, 30% { rotate: 0deg; } 45%, 55% { rotate: 45deg; } 70%, 100% { rotate: 90deg; } }
 .motto { position: absolute; left: 56px; bottom: 32px; font-size: 14px; }
 /* --d is how many bars away from the chosen one, set in app.js */
 #menu.enter nav button { animation: dock .36s var(--snap) calc(var(--d) * 45ms) both; }
 #menu.leave nav button { animation: fly .34s cubic-bezier(.6, 0, .9, .5) calc(var(--d) * 40ms) both; }
-#menu.leave .blocks, #menu.leave .motto { opacity: 0; transition: opacity .15s; }
+#menu.leave > :not(nav) { opacity: 0; transition: opacity .15s; }
 @keyframes dock { from { transform: translateX(-480px); } }
 @keyframes fly { to { transform: translateX(110vw); } }
 
@@ -139,7 +153,7 @@ nav:hover button:focus-visible:not(:hover, .chosen) { background: var(--steel); 
 #message.ok { border-left-color: #007a4d; }
 #message:empty { display: none; }
 
-@media (max-width: 960px) { #wordmark { font-size: 130px; } .page.split { gap: 36px; } }
+@media (max-width: 960px) { .page.split { gap: 36px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

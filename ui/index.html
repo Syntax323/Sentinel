@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<div id="boot" aria-hidden="true">
+<div id="boot" aria-hidden="true" hidden>
   <img src="logo.svg" alt="">
   <p data-brand></p>
 </div>
@@ -29,7 +29,9 @@
       <button type="button" data-page="p-settings">Settings</button>
       <button type="button" id="lock">Lock</button>
     </nav>
-    <canvas class="blocks" data-mine aria-hidden="true"></canvas>
+    <canvas id="pulse" aria-hidden="true"></canvas>
+    <p id="pulsetext"></p>
+    <i class="plus" aria-hidden="true"></i>
     <p class="motto" aria-hidden="true"></p>
   </section>
 
@@ -90,10 +92,12 @@
   <div id="loader" role="status" hidden><p></p><div></div></div>
 </section>
 
+<p id="namecard" aria-hidden="true" hidden></p>
+
 <section id="gate" hidden>
   <div id="void" aria-hidden="true">
     <div id="ticker"><p></p><p></p></div>
-    <canvas id="field"></canvas>
+    <i class="plus"></i>
     <p id="wordmark" data-brand></p>
   </div>
   <div id="slab">

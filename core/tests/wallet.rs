@@ -55,6 +55,11 @@ impl Rig {
                 let reply = match req["method"].as_str().unwrap() {
                     "eth_getBalance" => json!({ "result": "0xde0b6b3a7640000" }),
                     "eth_getTransactionCount" => json!({ "result": "0x7" }),
+                    "eth_feeHistory" => json!({ "result": { "oldestBlock": "0x10", "gasUsedRatio": [0.525] } }),
+                    "eth_getBlockTransactionCountByNumber" => {
+                        assert_eq!(req["params"], json!(["0x10"]));
+                        json!({ "result": "0xa4" })
+                    }
                     "eth_getCode" => json!({ "result": n.code }),
                     "eth_estimateGas" => json!({ "result": "0x7530" }),
                     "eth_maxPriorityFeePerGas" => json!({ "result": "0x3b9aca00" }),
@@ -201,6 +206,14 @@ fn signs_exactly_what_was_reviewed_once() {
     fails(r.w.confirm_send(q.id), "Review");
     fails(r.w.prepare_send(&req(ADDR[1], "0.25")), "still pending");
     assert_eq!(r.node.lock().unwrap().sent.len(), 1);
+}
+
+#[test]
+fn reads_the_latest_block_only_while_unlocked() {
+    let r = Rig::ready();
+    assert_eq!(r.w.latest_block("mainnet").unwrap(), wallet_core::Block { number: 16, transactions: 164, fullness: 0.525 });
+    r.w.lock();
+    fails(r.w.latest_block("mainnet"), "locked");
 }
 
 #[test]

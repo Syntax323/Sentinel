@@ -16,6 +16,7 @@
     unlock: (password) => call('unlock', { password }),
     lock: () => call('lock'),
     balance: (network) => call('balance', { network }),
+    latestBlock: (network) => call('latest_block', { network }), // { number, transactions, fullness }
     txStatus: (network, hash) => call('tx_status', { network, hash }),
     copyAddress: () => call('copy_address'),
     openExplorer: (network, kind, id) => call('open_explorer', { network, kind, id }),

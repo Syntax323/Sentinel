@@ -39,6 +39,8 @@ The old app will then act as if it has no wallet.
 - While unlocked, only the one account key is kept in memory, not the phrase. It is wiped on lock.
 - The page cannot load anything from the internet or call anything except the commands in `src-tauri/src/main.rs`.
 - Every send is confirmed in a native Windows dialog.
+- The moving squares on the menu ask the Ethereum node about the newest block every 12 seconds while the menu is open.
+  The request does not include your address. Set `liveBlocks: false` in `ui/brand.js` to turn it off.
 - It locks after 5 minutes without activity in the app, and after the PC sleeps.
 - Easy-to-guess passwords are refused, because a stolen wallet file can be guessed at without limit.
 - A dishonest Ethereum node cannot inflate your fee: tips are capped at 10 gwei and fees over 0.05 ETH are refused.
@@ -60,5 +62,5 @@ Those assets are not lost. They just do not show here.
   `hostile.rs` holds the attack tests. To check dependencies: `cargo install cargo-audit`, then `cargo audit`.
   It lists crypto-bigint 0.5.5 from the lock file, but that version is not compiled in (`cargo tree -i crypto-bigint@0.5.5`).
 - `src-tauri/` the window, the confirmation dialogs, auto-lock.
-- `ui/` everything visual. The name and motto are in `ui/brand.js`, the logo is `ui/logo.svg`, and the colors are at
+- `ui/` everything visual. The name, motto and effect switches are in `ui/brand.js`, the logo is `ui/logo.svg`, and the colors are at
   the top of `ui/style.css`. Fonts (Tektur, JetBrains Mono) are open-licensed and bundled. It reaches the wallet only through `window.wallet`, defined in `ui/wallet-api.js`.

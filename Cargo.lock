@@ -5151,7 +5151,7 @@ dependencies = [
 
 [[package]]
 name = "sentinel"
-version = "0.3.2"
+version = "0.4.1"
 dependencies = [
  "tauri",
  "tauri-build",
@@ -6605,7 +6605,7 @@ dependencies = [
 
 [[package]]
 name = "wallet-core"
-version = "0.3.2"
+version = "0.4.1"
 dependencies = [
  "aes-gcm",
  "alloy-consensus",

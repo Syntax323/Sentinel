@@ -85,6 +85,16 @@ impl Client {
         Ok(Some(quantity(&r["status"])? == U256::from(1)))
     }
 
+    /// (number, transactions, how full from 0 to 1) for the newest block. Mentions no address.
+    pub fn latest_block(&self, url: &str) -> Rpc<(u64, u64, f64)> {
+        let h = self.call(url, "eth_feeHistory", json!(["0x1", "latest", []]))?;
+        let number: u64 = small(quantity(&h["oldestBlock"])?)?;
+        let full = h["gasUsedRatio"][0].as_f64().filter(|f| (0.0..=1.0).contains(f));
+        let full = full.ok_or_else(|| RpcError::Unclear("The node gave an unreadable block.".into()))?;
+        let txs = self.number(url, "eth_getBlockTransactionCountByNumber", json!([format!("{number:#x}")]))?;
+        Ok((number, small(txs)?, full))
+    }
+
     /// (max fee, priority fee) per gas. Allows the base fee to double before the send gets stuck.
     /// The tip is capped because it is the one part a dishonest node could make you really pay.
     pub fn fees(&self, url: &str) -> Rpc<(u128, u128)> {

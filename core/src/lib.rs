@@ -9,7 +9,7 @@ mod wallet;
 
 pub use vault::vault_path;
 pub use networks::{default_networks, Network};
-pub use wallet::{Account, NewWords, Quote, SendRequest, SendResult, State, Wallet};
+pub use wallet::{Account, Block, NewWords, Quote, SendRequest, SendResult, State, Wallet};
 
 /// Errors are plain sentences, ready to show to the user.
 pub type Result<T> = std::result::Result<T, String>;
