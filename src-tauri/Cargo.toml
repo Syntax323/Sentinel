@@ -1,0 +1,21 @@
+[package]
+name = "sentinel"
+version = "0.3.2"
+edition = "2021"
+publish = false
+description = "Sentinel"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-clipboard-manager = "2.5.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+wallet-core = { path = "../core" }
+zeroize = "1.9.2"
