@@ -11,6 +11,8 @@ use unicode_normalization::UnicodeNormalization;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 const TAG_LEN: usize = 16;
+/// A real wallet file is under 1 KB. Anything far bigger is not one, so it is not read into memory.
+const MAX_FILE: u64 = 64 * 1024;
 
 /// Where the wallet file lives. Before it was called Sentinel, this app was "Eth Wallet", so a wallet
 /// saved under that name is moved across once. If the move fails, the old file is used where it is.
@@ -66,6 +68,10 @@ fn encrypt(secret: &Secret, password: &str) -> Result<VaultFile> {
 
 pub fn load(file: &Path, password: &str) -> Result<Secret> {
     const DAMAGED: &str = "The wallet file is damaged.";
+    let size = fs::metadata(file).map_err(|e| format!("Could not read the wallet file. {e}"))?.len();
+    if size > MAX_FILE {
+        return Err(DAMAGED.into());
+    }
     let text = fs::read_to_string(file).map_err(|e| format!("Could not read the wallet file. {e}"))?;
     let v: VaultFile = serde_json::from_str(&text).map_err(|_| DAMAGED)?;
     if v.version != 1 {

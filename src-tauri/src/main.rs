@@ -48,6 +48,28 @@ fn ask(window: &WebviewWindow, title: &str, text: String, yes: &str) -> Result<b
     Ok(agreed)
 }
 
+/// How long since the keyboard or mouse was last used anywhere on this PC. Comes from Windows itself,
+/// so code in the page cannot fake it (unlike the "touch" activity signal).
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn system_idle() -> Option<Duration> {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: info is a correctly sized LASTINPUTINFO that lives for the whole call.
+    if unsafe { GetLastInputInfo(&mut info) } == 0 {
+        return None;
+    }
+    // SAFETY: GetTickCount takes no arguments and cannot fail.
+    let now = unsafe { GetTickCount() };
+    Some(Duration::from_millis(u64::from(now.wrapping_sub(info.dwTime))))
+}
+
+#[cfg(not(windows))]
+fn system_idle() -> Option<Duration> {
+    None
+}
+
 fn lock_now(app: &AppHandle) {
     app.state::<Wallet>().lock();
     let _ = app.emit("locked", ());
@@ -208,7 +230,12 @@ fn main() {
                 // The page may never leave the app's own files.
                 .on_navigation(|url| {
                     let dev_server = tauri::is_dev() && url.host_str() == Some("127.0.0.1");
-                    url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") || dev_server
+                    let app_files = match url.scheme() {
+                        "tauri" => url.host_str() == Some("localhost"),
+                        "http" | "https" => url.host_str() == Some("tauri.localhost"),
+                        _ => false,
+                    };
+                    app_files || dev_server
                 })
                 .build()?;
 
@@ -219,7 +246,8 @@ fn main() {
                 std::thread::sleep(TICK);
                 // A big jump in the clock means the PC was asleep.
                 let slept = before.elapsed().map_or(true, |d| d > TICK * 6);
-                let idle = handle.state::<Activity>().idle();
+                // The quieter of the two: no use of this app, or no keyboard or mouse use at all.
+                let idle = handle.state::<Activity>().idle().max(system_idle().unwrap_or_default());
                 let wallet = handle.state::<Wallet>();
                 if slept || (wallet.state().unlocked && idle >= AUTO_LOCK) || (wallet.setting_up() && idle >= SETUP_LIMIT) {
                     lock_now(&handle);

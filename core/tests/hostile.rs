@@ -38,6 +38,7 @@ fn node(lie: impl Fn(&str) -> Option<String> + Send + 'static) -> String {
             let method = req["method"].as_str().unwrap();
             let reply = lie(method).unwrap_or_else(|| {
                 let result = match method {
+                    "eth_chainId" => json!("0x1"),
                     "eth_getBalance" => json!("0x8ac7230489e80000"), // 10 ETH
                     "eth_getCode" => json!("0x"),
                     "eth_getBlockByNumber" => json!({ "baseFeePerGas": "0x3b9aca00" }),
@@ -87,6 +88,22 @@ fn node_cannot_inflate_the_fee() {
     };
     let r = ready(node(code)).prepare_send(&req());
     assert!(r.is_err(), "accepted: {r:?}");
+}
+
+#[test]
+fn a_node_on_another_network_is_refused() {
+    let w = ready(node(answer("eth_chainId", json!("0xaa36a7")))); // Sepolia's ID, on mainnet
+    let e = w.prepare_send(&req()).unwrap_err();
+    assert!(e.contains("different network"), "{e}");
+}
+
+#[test]
+fn oversized_wallet_file_is_not_read() {
+    let file = path();
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, vec![b' '; 10_000_000]).unwrap();
+    let e = Wallet::new(file, vec![]).unlock(PW).err().expect("should refuse");
+    assert!(e.contains("damaged"), "{e}");
 }
 
 #[test]
@@ -197,7 +214,7 @@ fn locking_wins_over_an_unlock_already_in_progress() {
 fn easy_passwords_are_refused() {
     let w = wallet("http://127.0.0.1:1".into());
     w.begin_import(PHRASE).unwrap();
-    for pw in ["1234567890", "aaaaaaaaaaaa", "password123", "Password1234", "qwertyuiop", "ethereum2026", "          "] {
+    for pw in ["1234567890", "aaaaaaaaaaaa", "password123", "Password1234", "qwertyuiop", "ethereum2026", "          ", "Jessica2026!", "Nathan2008!!"] {
         assert!(w.finish_setup(0, pw).is_err(), "accepted {pw:?}");
     }
 }

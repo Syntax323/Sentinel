@@ -53,6 +53,7 @@ impl Rig {
                 let req: Value = serde_json::from_slice(&body).unwrap();
                 let mut n = shared.lock().unwrap();
                 let reply = match req["method"].as_str().unwrap() {
+                    "eth_chainId" => json!({ "result": "0x1" }),
                     "eth_getBalance" => json!({ "result": "0xde0b6b3a7640000" }),
                     "eth_getTransactionCount" => json!({ "result": "0x7" }),
                     "eth_feeHistory" => json!({ "result": { "oldestBlock": "0x10", "gasUsedRatio": [0.525] } }),

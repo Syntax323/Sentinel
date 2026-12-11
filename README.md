@@ -43,8 +43,11 @@ The old app will then act as if it has no wallet.
   so no extra service is contacted. It is only for display and can lag the market a little.
 - The moving squares on the menu ask the Ethereum node about the newest block every 12 seconds while the menu is open.
   The request does not include your address. Set `liveBlocks: false` in `ui/brand.js` to turn it off.
-- It locks after 5 minutes without activity in the app, and after the PC sleeps.
-- Easy-to-guess passwords are refused, because a stolen wallet file can be guessed at without limit.
+- It locks after 5 minutes without activity in the app, after 5 minutes with no keyboard or mouse use on the PC
+  (read from Windows, so the page cannot fake it), and after the PC sleeps.
+- Easy-to-guess passwords are refused, using the zxcvbn strength estimator: a password must need about 10^12
+  guesses, because a stolen wallet file can be guessed at without limit. Wallets made earlier keep their password.
+- Before preparing a send, it checks the node is on the expected network.
 - A dishonest Ethereum node cannot inflate your fee: tips are capped at 10 gwei and fees over 0.05 ETH are refused.
 
 Limits: text typed into the page passes through the browser engine, which keeps copies in memory even after locking.

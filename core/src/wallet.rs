@@ -393,6 +393,11 @@ impl Wallet {
         }
 
         let (balance, nonce, (max_fee_per_gas, tip), code) = self.read(net, |c, url| {
+            // A node for a different network would give the wrong balance and nonce.
+            let chain: u64 = small(c.number(url, "eth_chainId", json!([]))?)?;
+            if chain != net.chain_id {
+                return Err(RpcError::Refused(format!("The node is on a different network (chain {chain}).")));
+            }
             let nonce = c.number(url, "eth_getTransactionCount", json!([from, "pending"]))?;
             let code = c.call(url, "eth_getCode", json!([to, "latest"]))?;
             let code = code.as_str().map(str::to_string).ok_or(RpcError::Unclear("The node gave an unreadable answer.".into()))?;
